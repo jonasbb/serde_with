@@ -18,3 +18,6 @@ jobs:
         with:
           persist-credentials: false
       - uses: j178/prek-action@v3.1.2
+        with:
+          # rustfmt is checked separately, so skip it here
+          extra-args: "--all-files --skip=rustfmt"
