@@ -129,7 +129,7 @@ impl Separator for SemicolonSeparator {
     }
 }
 
-/// Predefined separator using a single semicolon
+/// Predefined separator using a single colon
 pub struct ColonSeparator;
 
 impl Separator for ColonSeparator {
