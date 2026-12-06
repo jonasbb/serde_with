@@ -1,0 +1,50 @@
+minimum_prek_version = "0.6.0"
+
+[[repos]]
+hooks = [
+  { id = "check-hooks-apply" },
+  { id = "check-useless-excludes" },
+]
+repo = "meta"
+
+[[repos]]
+hooks = [
+  { id = "check-merge-conflict" },
+  { id = "check-shebang-scripts-are-executable", exclude_types = ["rust"] },
+  { id = "check-symlinks" },
+  { id = "check-toml" },
+  { id = "check-yaml" },
+  { id = "end-of-file-fixer" },
+  { id = "no-commit-to-branch" },
+  { id = "trailing-whitespace", args = ["--markdown-linebreak-ext=md"] },
+]
+repo = "builtin"
+
+[[repos]]
+hooks = [
+  { id = "check-dependabot" },
+  { id = "check-github-workflows" },
+]
+repo = "https://github.com/python-jsonschema/check-jsonschema"
+rev = "0.40.0"
+
+[[repos]]
+hooks = [
+  {
+    id = "rustfmt",
+    name = "rustfmt",
+    description = "Check if all files follow the rustfmt style",
+    entry = "cargo +nightly fmt --all -- --check --color always",
+    language = "system",
+    pass_filenames = false,
+  },
+  {
+    id = "use-serde-as-with-import",
+    name = "Use serde_as with import",
+    description = "Prevent attributes of the form #[serde_with::serde_as]",
+    language = "pygrep",
+    entry = '#\[serde_with::serde_as\]',
+    types = ["rust"],
+  },
+]
+repo = "local"
