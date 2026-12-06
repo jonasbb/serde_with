@@ -143,11 +143,9 @@ where
 
         // Properly round the value
         if source.duration.subsec_millis() >= 500 {
-            if source.sign.is_positive() {
-                secs += 1;
-            } else {
-                secs -= 1;
-            }
+            secs = secs.checked_add(1).ok_or_else(|| {
+                SerError::custom("The Duration of Timestamp is outside the supported range.")
+            })?;
         }
         secs.serialize(serializer)
     }
@@ -171,12 +169,15 @@ where
             })?;
 
         // Properly round the value
-        // TODO check for overflows BUG771
         if source.duration.subsec_millis() >= 500 {
             if source.sign.is_positive() {
-                secs += 1;
+                secs = secs.checked_add(1).ok_or_else(|| {
+                    SerError::custom("The Duration of Timestamp is outside the supported range.")
+                })?;
             } else {
-                secs -= 1;
+                secs = secs.checked_sub(1).ok_or_else(|| {
+                    SerError::custom("The Duration of Timestamp is outside the supported range.")
+                })?;
             }
         }
         secs.serialize(serializer)
@@ -228,9 +229,13 @@ where
         // Properly round the value
         if source.duration.subsec_millis() >= 500 {
             if source.sign.is_positive() {
-                secs += 1;
+                secs = secs.checked_add(1).ok_or_else(|| {
+                    SerError::custom("The Duration of Timestamp is outside the supported range.")
+                })?;
             } else {
-                secs -= 1;
+                secs = secs.checked_sub(1).ok_or_else(|| {
+                    SerError::custom("The Duration of Timestamp is outside the supported range.")
+                })?;
             }
         }
         secs.to_string().serialize(serializer)

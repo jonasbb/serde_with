@@ -133,6 +133,36 @@ fn test_duration_seconds() {
 }
 
 #[test]
+fn test_duration_seconds_overflow_rounding() {
+    // Rounding up a duration with subsec >= 500ms can overflow the target type.
+    let max_secs = Duration::new(u64::MAX, 0);
+    let half_second = Duration::new(0, 500_000_000);
+
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct U64Strict(#[serde_as(as = "DurationSeconds<u64>")] Duration);
+
+    check_error_serialization::<U64Strict>(
+        U64Strict(max_secs + half_second),
+        expect![[r#"
+            The Duration of Timestamp is outside the supported range."#]],
+    );
+
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct StringStrict(#[serde_as(as = "DurationSeconds<String>")] Duration);
+
+    check_error_serialization::<StringStrict>(
+        StringStrict(Duration::new(i64::MAX as u64 + 1, 500_000_000)),
+        expect![[r#"
+            The Duration of Timestamp is outside the supported range."#]],
+    );
+
+    // Without rounding up, the values still serialize.
+    check_serialization(U64Strict(max_secs), expect![[r#"18446744073709551615"#]]);
+}
+
+#[test]
 fn test_duration_seconds_with_frac() {
     let zero = Duration::new(0, 0);
     let one_second = Duration::new(1, 0);
