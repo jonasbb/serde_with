@@ -146,6 +146,7 @@ Wrap each occurrence of the generic type in [`SerializeAsWrap`] or [`Deserialize
 # use serde_with::de::{DeserializeAs, DeserializeAsWrap};
 # use serde_with::ser::{SerializeAs, SerializeAsWrap};
 #
+# #[allow(dead_code)]
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(bound(deserialize = "T: Deserialize<'de>"))]
 struct Metadata<T> {
@@ -162,7 +163,7 @@ where
     where
         S: serde::Serializer,
     {
-        let source = Metadata::<SerializeAsWrap<T, U>> {
+        let source = Metadata::<SerializeAsWrap<'_, T, U>> {
             value: source.value.as_ref().map(SerializeAsWrap::new),
             original_value: source.original_value.as_ref().map(SerializeAsWrap::new),
             has_been_vetted: source.has_been_vetted,
