@@ -136,6 +136,66 @@ The documentation of [`serde_conv!`] contains more details how to use it.
 
 The trait documentations for [`SerializeAs`] and [`DeserializeAs`] describe in details how to implement them for container types like `Box` or `Vec` and other types.
 
+### Implementing the traits for generic structs
+
+For a generic struct, you can reuse its derived `Serialize` and `Deserialize` implementations instead of manually iterating over every field.
+Wrap each occurrence of the generic type in [`SerializeAsWrap`] or [`DeserializeAsWrap`], build the wrapped struct, and then unpack the deserialized values.
+
+```rust
+# use serde::{Deserialize, Serialize};
+# use serde_with::de::{DeserializeAs, DeserializeAsWrap};
+# use serde_with::ser::{SerializeAs, SerializeAsWrap};
+#
+# #[allow(dead_code)]
+#[derive(Debug, Deserialize, Serialize)]
+#[serde(bound(deserialize = "T: Deserialize<'de>"))]
+struct Metadata<T> {
+    value: Option<T>,
+    original_value: Option<T>,
+    has_been_vetted: bool,
+}
+
+impl<T, U> SerializeAs<Metadata<T>> for Metadata<U>
+where
+    U: SerializeAs<T>,
+{
+    fn serialize_as<S>(source: &Metadata<T>, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        let source = Metadata::<SerializeAsWrap<'_, T, U>> {
+            value: source.value.as_ref().map(SerializeAsWrap::new),
+            original_value: source.original_value.as_ref().map(SerializeAsWrap::new),
+            has_been_vetted: source.has_been_vetted,
+        };
+
+        source.serialize(serializer)
+    }
+}
+
+impl<'de, T, U> DeserializeAs<'de, Metadata<T>> for Metadata<U>
+where
+    U: DeserializeAs<'de, T>,
+{
+    fn deserialize_as<D>(deserializer: D) -> Result<Metadata<T>, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        let this = Metadata::<DeserializeAsWrap<T, U>>::deserialize(deserializer)?;
+
+        Ok(Metadata {
+            value: this.value.map(DeserializeAsWrap::into_inner),
+            original_value: this.original_value.map(DeserializeAsWrap::into_inner),
+            has_been_vetted: this.has_been_vetted,
+        })
+    }
+}
+```
+
+The same pattern works with `Option<Metadata<U>>` or other containers in the `#[serde_as(as = "...")]` argument.
+Serialization creates a temporary borrowed struct; no field values need to be cloned.
+For more complicated generic types, define a separate mirror struct containing references if the values cannot be wrapped directly.
+
 ### Using `#[serde_as]` on types without `SerializeAs` and `Serialize` implementations
 
 The `SerializeAs` and `DeserializeAs` traits can easily be used together with types from other crates without running into orphan rule problems.
@@ -321,11 +381,13 @@ some_other_lib::define_some_type!();
 ```
 
 [`DeserializeAs`]: crate::DeserializeAs
+[`DeserializeAsWrap`]: crate::de::DeserializeAsWrap
 [`DisplayFromStr`]: crate::DisplayFromStr
 [`serde_as`]: crate::serde_as
 [`serde_conv!`]: crate::serde_conv!
 [`serde`'s own `crate` argument]: https://serde.rs/container-attrs.html#crate
 [`SerializeAs`]: crate::SerializeAs
+[`SerializeAsWrap`]: crate::ser::SerializeAsWrap
 [bytes to string converter]: crate::BytesOrString
 [duration to UNIX epoch]: crate::DurationSeconds
 [hex strings]: crate::hex::Hex
