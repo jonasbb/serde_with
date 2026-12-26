@@ -8,7 +8,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
     '.github/workflows/ci.yaml':
         - 'actions-rust-lang/rustfmt@v1.1.2'
-        - 'actions-rust-lang/setup-rust-toolchain@v2.0.1'
+        - 'actions-rust-lang/setup-rust-toolchain@v2.0.2'
         - 'actions/checkout@v7.0.1'
         - 'codecov/codecov-action@v7.1.1'
     '.github/workflows/dependency-review.yaml':
@@ -21,7 +21,7 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'mindsers/changelog-reader-action@v2.4.0'
         - 'rust-lang/crates-io-auth-action@v1.0.6'
-        - 'softprops/action-gh-release@v3.0.5'
+        - 'softprops/action-gh-release@v3.0.6'
     '.github/workflows/verify-lockfile.yaml':
         - 'actions/checkout@v7.0.1'
 dependencies:
@@ -37,9 +37,9 @@ dependencies:
         commit: 'sha1-4066006ec54a31931b9b1fddfd38f2fdf2d27143'
         owner_id: 103899579
         repo_id: 490850718
-    'actions-rust-lang/setup-rust-toolchain@v2.0.1':
-        ref: 'v2.0.1'
-        commit: 'sha1-a188e68d0fd2bd36ad51dccb2b07ba6e75105f30'
+    'actions-rust-lang/setup-rust-toolchain@v2.0.2':
+        ref: 'v2.0.2'
+        commit: 'sha1-3f76200202540b8520e0c156f4476e06c333d410'
         owner_id: 103899579
         repo_id: 482610590
         uses:
@@ -86,9 +86,9 @@ dependencies:
         commit: 'sha1-3268eb413133e2960fa4ae0e963ca76380c54cd9'
         owner_id: 5430905
         repo_id: 1008931044
-    'softprops/action-gh-release@v3.0.5':
-        ref: 'v3.0.5'
-        commit: 'sha1-88b783939ccdbabad21b9a37510aed7fad5f2e60'
+    'softprops/action-gh-release@v3.0.6':
+        ref: 'v3.0.6'
+        commit: 'sha1-76df9a0d4636bcedaa4271df5a97749b18adabf5'
         owner_id: 2242
         repo_id: 204253808
     'swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0':
