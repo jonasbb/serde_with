@@ -549,3 +549,44 @@ fn test_timestamp_systemtime_smoketest() {
         SystemTime, "TimestampNanoSecondsWithFrac<String>", one_second, {expect![[r#""1000000000""#]]};
     };
 }
+
+#[test]
+fn test_with_frac_string_is_exact() {
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct Seconds(#[serde_as(as = "DurationSecondsWithFrac<String>")] Duration);
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct MilliSeconds(#[serde_as(as = "DurationMilliSecondsWithFrac<String>")] Duration);
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct Timestamp(#[serde_as(as = "TimestampSecondsWithFrac<String>")] SystemTime);
+
+    is_equal(Seconds(Duration::new(0, 0)), expect![[r#""0""#]]);
+    is_equal(Seconds(Duration::new(10, 0)), expect![[r#""10""#]]);
+    is_equal(Seconds(Duration::new(0, 1)), expect![[r#""0.000000001""#]]);
+
+    // These values gain additional digits if converted to `f64`
+    is_equal(
+        Seconds(Duration::new(7, 684_116_763)),
+        expect![[r#""7.684116763""#]],
+    );
+    is_equal(
+        MilliSeconds(Duration::new(0, 6_972_000)),
+        expect![[r#""6.972""#]],
+    );
+    is_equal(
+        Timestamp(SystemTime::UNIX_EPOCH - Duration::new(3, 562_000_000)),
+        expect![[r#""-3.562""#]],
+    );
+
+    // These values do not fit into the precision of `f64`
+    is_equal(
+        Timestamp(SystemTime::UNIX_EPOCH + Duration::new(1_700_000_000, 123_456_789)),
+        expect![[r#""1700000000.123456789""#]],
+    );
+    is_equal(
+        Seconds(Duration::MAX),
+        expect![[r#""18446744073709551615.999999999""#]],
+    );
+}
