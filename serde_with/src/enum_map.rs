@@ -205,8 +205,6 @@ where
     }
 }
 
-static END_OF_MAP_IDENTIFIER: &str = "__PRIVATE_END_OF_MAP_MARKER__";
-
 // Serialization code below here
 
 /// Convert a sequence to a map during serialization.
@@ -754,20 +752,18 @@ where
         // But we cannot ask the MapAccess directly.
         // The only way is trying to deserialize, but we don't know the type yet.
         // So we assume there is a value and try to deserialize it.
-        // If we later on find out that there is no value, we return a special error value, which we turn into `None`.
-        match seed.deserialize(EnumDeserializer {
+        // If we later on find out that there is no value, `is_end_of_map` is set and we turn the result into `None`.
+        let mut is_end_of_map = false;
+        let res = seed.deserialize(EnumDeserializer {
             delegate: &mut self.delegate,
             is_human_readable: self.is_human_readable,
-        }) {
-            Ok(value) => Ok(Some(value)),
-            Err(err) => {
-                // Unfortunately we loose the optional aspect of MapAccess, so we need to special case an error value to mark the end of the map.
-                if err.to_string().contains(END_OF_MAP_IDENTIFIER) {
-                    Ok(None)
-                } else {
-                    Err(err)
-                }
-            }
+            is_end_of_map: &mut is_end_of_map,
+        });
+        if is_end_of_map {
+            // The result only exists because of the missing element.
+            Ok(None)
+        } else {
+            res.map(Some)
         }
     }
 
@@ -781,12 +777,14 @@ where
 /// The [`Deserializer`] implementation is the starting point, which first calls the [`EnumAccess`] methods.
 /// The [`EnumAccess`] is used to deserialize the enum variant type of the enum.
 /// The [`VariantAccess`] is used to deserialize the value part of the enum.
-struct EnumDeserializer<M> {
+struct EnumDeserializer<'a, M> {
     delegate: M,
     is_human_readable: bool,
+    /// Set to `true` if there is no further element in the map.
+    is_end_of_map: &'a mut bool,
 }
 
-impl<'de, M> Deserializer<'de> for EnumDeserializer<M>
+impl<'de, M> Deserializer<'de> for EnumDeserializer<'_, M>
 where
     M: MapAccess<'de>,
 {
@@ -822,7 +820,7 @@ where
     }
 }
 
-impl<'de, M> EnumAccess<'de> for EnumDeserializer<M>
+impl<'de, M> EnumAccess<'de> for EnumDeserializer<'_, M>
 where
     M: MapAccess<'de>,
 {
@@ -836,13 +834,17 @@ where
         match self.delegate.next_key_seed(seed)? {
             Some(key) => Ok((key, self)),
 
-            // Unfortunately we loose the optional aspect of MapAccess, so we need to special case an error value to mark the end of the map.
-            None => Err(DeError::custom(END_OF_MAP_IDENTIFIER)),
+            // Unfortunately we loose the optional aspect of MapAccess, so we need to mark the end of the map separately.
+            // The error is never shown to the user.
+            None => {
+                *self.is_end_of_map = true;
+                Err(DeError::custom("end of map"))
+            }
         }
     }
 }
 
-impl<'de, M> VariantAccess<'de> for EnumDeserializer<M>
+impl<'de, M> VariantAccess<'de> for EnumDeserializer<'_, M>
 where
     M: MapAccess<'de>,
 {
