@@ -64,6 +64,18 @@ fn unix_epoch_naive() -> NaiveDateTime {
 pub mod datetime_utc_ts_seconds_from_any {
     use super::*;
 
+    /// Combine the whole seconds and the subsecond part of a Unix timestamp.
+    ///
+    /// `nsecs` is the magnitude of the subsecond part.
+    /// For negative timestamps it points further into the past, whereas [`DateTime::from_timestamp`] always counts it forwards.
+    fn from_timestamp_parts(is_negative: bool, seconds: i64, nsecs: u32) -> Option<DateTime<Utc>> {
+        if is_negative && nsecs > 0 {
+            DateTime::from_timestamp(seconds.checked_sub(1)?, 1_000_000_000 - nsecs)
+        } else {
+            DateTime::from_timestamp(seconds, nsecs)
+        }
+    }
+
     /// Deserialize a Unix timestamp with optional subsecond precision into a `DateTime<Utc>`.
     pub fn deserialize<'de, D>(deserializer: D) -> Result<DateTime<Utc>, D::Error>
     where
@@ -113,7 +125,7 @@ pub mod datetime_utc_ts_seconds_from_any {
             {
                 let seconds = value.trunc() as i64;
                 let nsecs = (value.fract() * 1_000_000_000_f64).abs() as u32;
-                DateTime::from_timestamp(seconds, nsecs).ok_or_else(|| {
+                from_timestamp_parts(value < 0.0, seconds, nsecs).ok_or_else(|| {
                     DeError::custom(format_args!(
                         "a timestamp which can be represented in a DateTime but received '{value}'"
                     ))
@@ -139,6 +151,8 @@ pub mod datetime_utc_ts_seconds_from_any {
                         }
                     }
                     [seconds, subseconds] => {
+                        // `-0` has no sign after parsing
+                        let is_negative = seconds.starts_with('-');
                         if let Ok(seconds) = seconds.parse() {
                             let subseclen =
                             match u32::try_from(subseconds.chars().count()) {
@@ -151,7 +165,7 @@ pub mod datetime_utc_ts_seconds_from_any {
                             if let Ok(mut subseconds) = subseconds.parse() {
                                 // convert subseconds to nanoseconds (10^-9), require 9 places for nanoseconds
                                 subseconds *= 10u32.pow(9 - subseclen);
-                                DateTime::from_timestamp(seconds, subseconds).ok_or_else(|| {
+                                from_timestamp_parts(is_negative, seconds, subseconds).ok_or_else(|| {
                                     DeError::custom(format_args!(
                                         "a timestamp which can be represented in a DateTime but received '{value}'"
                                     ))
