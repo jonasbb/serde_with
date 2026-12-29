@@ -130,13 +130,14 @@ pub(crate) fn duration_signed_from_secs_f64(secs: f64) -> Result<DurationSigned,
     if !nanos.is_finite() {
         return Err("got non-finite value when converting float to duration");
     }
-    if nanos >= MAX_NANOS_F64 {
-        return Err("overflow when converting float to duration");
-    }
     let mut sign = Sign::Positive;
     if nanos < 0.0 {
         nanos = -nanos;
         sign = Sign::Negative;
+    }
+    // This must happen after removing the sign, since the limit applies in both directions
+    if nanos >= MAX_NANOS_F64 {
+        return Err("overflow when converting float to duration");
     }
     let nanos = nanos as u128;
     Ok(DurationSigned::new(

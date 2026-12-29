@@ -163,6 +163,42 @@ fn test_duration_seconds_overflow_rounding() {
 }
 
 #[test]
+fn test_float_overflow() {
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct Strict(#[serde_as(as = "TimestampSeconds<f64>")] SystemTime);
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct WithFrac(#[serde_as(as = "TimestampSecondsWithFrac<f64>")] SystemTime);
+    #[serde_as]
+    #[derive(Debug, Serialize, Deserialize, PartialEq)]
+    struct IntFlexible(#[serde_as(as = "TimestampSeconds<i64, Flexible>")] SystemTime);
+
+    // 2^64 and larger values, all of them must be rejected in both directions
+    for value in [
+        "18446744073709551616.0",
+        "-18446744073709551616.0",
+        "1e20",
+        "-1e20",
+        "1e25",
+        "-1e25",
+    ] {
+        check_error_deserialization::<Strict>(
+            value,
+            expect!["overflow when converting float to duration"],
+        );
+        check_error_deserialization::<WithFrac>(
+            value,
+            expect!["overflow when converting float to duration"],
+        );
+        let err = serde_json::from_str::<IntFlexible>(value).unwrap_err();
+        assert!(err
+            .to_string()
+            .starts_with("overflow when converting float to duration"));
+    }
+}
+
+#[test]
 fn test_duration_seconds_with_frac() {
     let zero = Duration::new(0, 0);
     let one_second = Duration::new(1, 0);
