@@ -4,6 +4,7 @@
 2. [Reporting Bugs](#reporting-bugs)
 3. [Submitting a PR](#submitting-a-pr)
 4. [Adding support for new crates](#adding-support-for-new-crates)
+5. [AI/LLM Policy](#aillm-policy)
 
 ## I Have a Question
 
@@ -22,7 +23,7 @@ Make sure to include the three major parts of information:
 2. Explain what the expected result and/or expected serialized data is.
 3. If possible, prepare a minimal running example.
 
-Security vulnerabilities should be reported privately as [security advisory](https://github.com/jonasbb/serde_with/security).
+Security vulnerabilities should be reported privately as a [security advisory](https://github.com/jonasbb/serde_with/security).
 Check [SECURITY.md](./SECURITY.md) for details.
 
 ## Submitting a PR
@@ -54,6 +55,38 @@ This allows adding support for new breaking releases of these crates.
 For example, `chrono` is currently at v0.4, so the feature name should be `chrono_0_4`.
 A new chrono v0.5 would get the feature name `chrono_0_5` and the v1 release `chrono_1`.
 
-`serde_with` depends also on further crates to implement the converters, such as `base64` or `hex`.
+`serde_with` also depends on further crates to implement the converters, such as `base64` or `hex`.
 Here the feature name should not depend on the crate, but rather describe the added functionality enabled by it.
 For example, additional JSON functionality is behind the `json` feature, and it depends on `serde_json` for the implementation.
+
+## AI/LLM Policy
+
+AI/LLM tools can be used with this project, but restrictions apply for contributing to this project.
+
+Summary:
+
+* All communication must be human-written.
+* The human is responsible for what the AI does and must be able to explain it.
+* Private AI use is permitted when the output is not shared.
+
+Detailed:
+
+* **Any communication must be written by a human.**
+    This includes anything that is intended for human consumption.
+    Some examples are issues and PRs, commit messages, documentation, or security reports.
+* **You are responsible for anything the AI agent is doing.**
+    Ensure AI-generated code, contributions, and actions comply with applicable laws and rules, such as intellectual property rights.
+
+    You must be able to explain both the code and the reasoning behind its design choices.
+* **AI/LLM disclosure.**
+    You must disclose any use of AIs/LLMs with your contributions.
+    However, do not include the AI as author or co-author.
+
+    This does not apply to "private usage" as described below.
+* **"Private usage" is permitted.**
+    If the AI output is used solely by the contributor, then usage is generally allowed.
+    This includes any local usage, like asking the AI questions about the codebase, summarizing content, or using AIs to perform a code review of your code before opening a PR.
+
+A failure to comply with the AI/LLM policy may result in closure of any issue or PR without comment.
+
+The AI/LLM policy is inspired by [time](https://github.com/time-rs/time/blob/3ce1048391093bfd058b06140357856a9a9e06e1/AI_POLICY.md) and the [Rust LLM policy](https://forge.rust-lang.org/policies/llm-usage.html).
