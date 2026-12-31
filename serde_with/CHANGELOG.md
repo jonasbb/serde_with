@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+* Add `BoolFromAny` to deserialize booleans from boolean, numeric, or numeric-string values.
+
 ## [3.25.0] - 2026-11-19
 
 ### Added
