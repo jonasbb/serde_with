@@ -31,7 +31,7 @@ use expect_test::expect;
 use serde::{Deserialize, Serialize};
 use serde_with::{
     formats::{CommaSeparator, Flexible, Strict},
-    serde_as, BoolFromInt, BytesOrString, DisplayFromStr, IfIsHumanReadable, Map,
+    serde_as, BoolFromAny, BoolFromInt, BytesOrString, DisplayFromStr, IfIsHumanReadable, Map,
     NoneAsEmptyString, NoneAsZero, OneOrMany, Same, Seq, StringWithSeparator,
 };
 use std::{
@@ -1641,6 +1641,31 @@ fn test_boolfromint() {
         r#""""#,
         expect![[r#"invalid type: string "", expected an integer at line 1 column 2"#]],
     );
+}
+
+#[test]
+fn test_boolfromany() {
+    #[serde_as]
+    #[derive(Debug, Deserialize, PartialEq)]
+    struct S(#[serde_as(as = "BoolFromAny")] bool);
+
+    for (input, expected) in [
+        ("true", true),
+        ("false", false),
+        ("1", true),
+        ("0", false),
+        ("1.0", true),
+        ("0.0", false),
+        ("\"1\"", true),
+        ("\"0.0\"", false),
+        ("\"1.0\"", true),
+    ] {
+        assert_eq!(S(expected), serde_json::from_str(input).unwrap(), "{input}");
+    }
+
+    for input in ["2", "-1", "2.0", "\"2\"", "\"true\"", "null"] {
+        assert!(serde_json::from_str::<S>(input).is_err(), "{input}");
+    }
 }
 
 #[test]

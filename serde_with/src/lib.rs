@@ -2526,6 +2526,31 @@ pub struct MapSkipError<K, V, I = ()>(PhantomData<(K, V, I)>);
 /// ```
 pub struct BoolFromInt<S: formats::Strictness = formats::Strict>(PhantomData<S>);
 
+/// Deserialize a boolean from booleans, numbers, or numeric strings
+///
+/// `BoolFromAny` accepts `true` and `false` directly. It accepts the numeric values 0 and 1,
+/// including their string forms, and maps them to `false` and `true`. Other numbers and strings
+/// produce an error. This transformation is intended for self-describing formats because it uses
+/// Serde's `deserialize_any` method.
+///
+/// # Examples
+///
+/// ```rust
+/// # #[cfg(feature = "macros")] {
+/// # use serde::Deserialize;
+/// # use serde_json::json;
+/// # use serde_with::{serde_as, BoolFromAny};
+/// #
+/// #[serde_as]
+/// #[derive(Debug, PartialEq, Deserialize)]
+/// struct Data(#[serde_as(as = "BoolFromAny")] bool);
+///
+/// assert_eq!(Data(true), serde_json::from_value(json!("1.0")).unwrap());
+/// assert_eq!(Data(false), serde_json::from_value(json!(0)).unwrap());
+/// # }
+/// ```
+pub struct BoolFromAny;
+
 /// De/Serialize a delimited collection using [`Display`] and [`FromStr`] implementation
 ///
 /// `StringWithSeparator` takes a second type, which needs to implement [`Display`]+[`FromStr`] and constitutes the inner type of the collection.

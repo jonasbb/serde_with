@@ -2245,4 +2245,103 @@ impl<'de> DeserializeAs<'de, bool> for BoolFromInt<Flexible> {
     }
 }
 
+impl<'de> DeserializeAs<'de, bool> for BoolFromAny {
+    fn deserialize_as<D>(deserializer: D) -> Result<bool, D::Error>
+    where
+        D: Deserializer<'de>,
+    {
+        struct BoolFromAnyVisitor;
+
+        impl Visitor<'_> for BoolFromAnyVisitor {
+            type Value = bool;
+
+            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+                formatter.write_str("a boolean or the number 0 or 1")
+            }
+
+            fn visit_bool<E>(self, value: bool) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                Ok(value)
+            }
+
+            fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                match value {
+                    0 => Ok(false),
+                    1 => Ok(true),
+                    _ => Err(DeError::custom("the number is neither 1 nor 0")),
+                }
+            }
+
+            fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                match value {
+                    0 => Ok(false),
+                    1 => Ok(true),
+                    _ => Err(DeError::custom("the number is neither 1 nor 0")),
+                }
+            }
+
+            fn visit_i128<E>(self, value: i128) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                match value {
+                    0 => Ok(false),
+                    1 => Ok(true),
+                    _ => Err(DeError::custom("the number is neither 1 nor 0")),
+                }
+            }
+
+            fn visit_u128<E>(self, value: u128) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                match value {
+                    0 => Ok(false),
+                    1 => Ok(true),
+                    _ => Err(DeError::custom("the number is neither 1 nor 0")),
+                }
+            }
+
+            fn visit_f64<E>(self, value: f64) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                match value {
+                    0.0 => Ok(false),
+                    1.0 => Ok(true),
+                    _ => Err(DeError::custom("the number is neither 1 nor 0")),
+                }
+            }
+
+            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                match value.parse::<f64>() {
+                    Ok(0.0) => Ok(false),
+                    Ok(1.0) => Ok(true),
+                    _ => Err(DeError::custom("the string is not a numeric 0 or 1")),
+                }
+            }
+
+            fn visit_string<E>(self, value: String) -> Result<Self::Value, E>
+            where
+                E: DeError,
+            {
+                self.visit_str(&value)
+            }
+        }
+
+        deserializer.deserialize_any(BoolFromAnyVisitor)
+    }
+}
+
 // endregion

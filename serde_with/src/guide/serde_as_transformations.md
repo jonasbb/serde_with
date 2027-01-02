@@ -101,6 +101,21 @@ b: bool,
 "b": 1,
 ```
 
+## `bool` from any supported JSON primitive
+
+[`BoolFromAny`] deserializes booleans directly and accepts numeric values `0` and `1`, including
+numeric strings such as `"0.0"` and `"1.0"`. Other numbers and strings are errors. Since this
+transformation uses `deserialize_any`, it is intended for self-describing formats.
+
+```ignore
+// Rust
+#[serde_as(as = "BoolFromAny")]
+b: bool,
+
+// JSON
+"b": "1.0",
+```
+
 ## Borrow from the input for `Cow` type
 
 The types `Cow<'_, str>`, `Cow<'_, [u8]>`, or `Cow<'_, [u8; N]>` can borrow from the input, avoiding extra copies.
