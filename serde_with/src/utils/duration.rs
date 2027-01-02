@@ -266,11 +266,18 @@ where
     where
         S: Serializer,
     {
-        source
-            .sign
-            .apply_f64(source.duration.as_secs_f64())
-            .to_string()
-            .serialize(serializer)
+        // Format the integer parts directly.
+        // A conversion to `f64` loses precision and can create more than the 9 subsecond digits
+        // supported during deserialization.
+        let sign = if source.sign.is_negative() { "-" } else { "" };
+        let secs = source.duration.as_secs();
+        let nanos = source.duration.subsec_nanos();
+        if nanos == 0 {
+            serializer.collect_str(&format_args!("{sign}{secs}"))
+        } else {
+            let value = alloc::format!("{sign}{secs}.{nanos:09}");
+            serializer.serialize_str(value.trim_end_matches('0'))
+        }
     }
 }
 

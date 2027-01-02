@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+* Serialize `Duration*WithFrac<String>` and `Timestamp*WithFrac<String>` exactly.
+    The values were converted to `f64`, which lost precision and sometimes created more than nine subsecond digits, which could not be deserialized again.
+
 ## [3.25.0] - 2026-11-19
 
 ### Added
