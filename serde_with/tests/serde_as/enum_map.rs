@@ -456,3 +456,15 @@ fn yaml_round_trip() {
     let deser_values: VecEnumValues = yaml_serde::from_str(&yaml).unwrap();
     assert_eq!(values, deser_values);
 }
+
+#[test]
+fn json_error_containing_end_of_map_marker() {
+    // The end of the map was once detected by searching for this string in the error message.
+    // An invalid value containing it must still lead to an error.
+    check_error_deserialization::<VecEnumValues>(
+        r#"{"vec": {"Int": 1, "Int": "__PRIVATE_END_OF_MAP_MARKER__"}}"#,
+        expect![[
+            r#"invalid type: string "__PRIVATE_END_OF_MAP_MARKER__", expected i32 at line 1 column 57"#
+        ]],
+    );
+}
