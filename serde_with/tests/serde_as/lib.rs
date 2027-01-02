@@ -40,6 +40,23 @@ use std::{
 };
 
 #[test]
+fn owned_serialize_as_wrap() {
+    use serde_with::{de::DeserializeAsWrap, ser::SerializeAsWrapOwned};
+
+    fn prepare() -> impl Serialize {
+        let values = vec![12u16, 25];
+        SerializeAsWrapOwned::<_, Vec<DisplayFromStr>>::new(values)
+    }
+
+    let json = serde_json::to_string(&prepare()).unwrap();
+    assert_eq!(json, r#"["12","25"]"#);
+    let parsed: DeserializeAsWrap<Vec<u16>, Vec<DisplayFromStr>> =
+        serde_json::from_str(&json).unwrap();
+    assert_eq!(serde_json::to_string(&parsed).unwrap(), json);
+    assert_eq!(parsed.into_inner(), [12, 25]);
+}
+
+#[test]
 fn test_basic_wrappers() {
     #[serde_as]
     #[derive(Debug, Serialize, Deserialize, PartialEq)]

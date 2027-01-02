@@ -113,6 +113,23 @@ pub trait SerializeAs<T: ?Sized> {
         S: Serializer;
 }
 
+/// An owned counterpart to [`SerializeAsWrap`] for returning a value from a function.
+///
+/// This is the same type as [`DeserializeAsWrap`]. Serialization only requires
+/// `U: SerializeAs<T>`.
+///
+/// ```
+/// use serde_with::{ser::SerializeAsWrapOwned, DisplayFromStr};
+///
+/// fn response() -> impl serde::Serialize {
+///     let id = 42u32;
+///     SerializeAsWrapOwned::<_, DisplayFromStr>::new(id)
+/// }
+///
+/// assert_eq!(serde_json::to_string(&response()).unwrap(), r#""42""#);
+/// ```
+pub type SerializeAsWrapOwned<T, U> = DeserializeAsWrap<T, U>;
+
 /// Helper type to implement [`SerializeAs`] for container-like types.
 pub struct SerializeAsWrap<'a, T: ?Sized, U: ?Sized> {
     value: &'a T,

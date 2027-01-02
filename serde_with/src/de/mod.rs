@@ -123,6 +123,14 @@ pub struct DeserializeAsWrap<T, U> {
 }
 
 impl<T, U> DeserializeAsWrap<T, U> {
+    /// Wrap an owned value for serialization with `U`.
+    pub fn new(value: T) -> Self {
+        Self {
+            value,
+            marker: PhantomData,
+        }
+    }
+
     /// Return the inner value of type `T`.
     pub fn into_inner(self) -> T {
         self.value
@@ -137,10 +145,19 @@ where
     where
         D: Deserializer<'de>,
     {
-        U::deserialize_as(deserializer).map(|value| Self {
-            value,
-            marker: PhantomData,
-        })
+        U::deserialize_as(deserializer).map(Self::new)
+    }
+}
+
+impl<T, U> Serialize for DeserializeAsWrap<T, U>
+where
+    U: SerializeAs<T>,
+{
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: Serializer,
+    {
+        U::serialize_as(&self.value, serializer)
     }
 }
 
