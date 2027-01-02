@@ -60,12 +60,18 @@ fn json_datetime_from_any_to_string_deserialization() {
         vec![
             S(new_datetime(1_478_563_200, 122_999_906)),
             S(new_datetime(0, 0)),
-            S(new_datetime(-86000, 998_999_999)),
+            S(new_datetime(0, 100_000_000)),
+            S(new_datetime(-86001, 1_000_001)),
+            S(new_datetime(-2, 900_000_000)),
+            S(new_datetime(-3, 900_000_000)),
         ],
         r#"[
             1478563200.123,
             0.000,
-            -86000.999
+            0.1,
+            -86000.999,
+            -1.1,
+            -2.1
         ]"#,
     );
 
@@ -74,12 +80,18 @@ fn json_datetime_from_any_to_string_deserialization() {
         vec![
             S(new_datetime(1_478_563_200, 123_000_000)),
             S(new_datetime(0, 0)),
-            S(new_datetime(-86000, 999_000_000)),
+            S(new_datetime(0, 100_000_000)),
+            S(new_datetime(-86001, 1_000_000)),
+            S(new_datetime(-2, 900_000_000)),
+            S(new_datetime(-3, 900_000_000)),
         ],
         r#"[
             "1478563200.123",
             "0.000",
-            "-86000.999"
+            "0.1",
+            "-86000.999",
+            "-1.1",
+            "-2.1"
         ]"#,
     );
 }

@@ -41,7 +41,6 @@ where
     _size_hint_from_bounds(iter.size_hint())
 }
 
-pub(crate) const NANOS_PER_SEC: u128 = 1_000_000_000;
 pub(crate) const NANOS_PER_SEC_F64: f64 = 1_000_000_000.0;
 // pub(crate) const NANOS_PER_MILLI: u32 = 1_000_000;
 // pub(crate) const NANOS_PER_MICRO: u32 = 1_000;
@@ -123,27 +122,33 @@ where
 }
 
 pub(crate) fn duration_signed_from_secs_f64(secs: f64) -> Result<DurationSigned, &'static str> {
-    const MAX_NANOS_F64: f64 = ((U64_MAX + 1) * NANOS_PER_SEC) as f64;
-    // TODO why are the seconds converted to nanoseconds first?
-    // Does it make sense to just truncate the value?
-    let mut nanos = secs * NANOS_PER_SEC_F64;
-    if !nanos.is_finite() {
+    const MAX_SECS_F64: f64 = (U64_MAX + 1) as f64;
+    if !secs.is_finite() {
         return Err("got non-finite value when converting float to duration");
     }
-    if nanos >= MAX_NANOS_F64 {
+    let (sign, secs) = if secs < 0.0 {
+        (Sign::Negative, -secs)
+    } else {
+        (Sign::Positive, secs)
+    };
+    if secs >= MAX_SECS_F64 {
         return Err("overflow when converting float to duration");
     }
-    let mut sign = Sign::Positive;
-    if nanos < 0.0 {
-        nanos = -nanos;
-        sign = Sign::Negative;
-    }
-    let nanos = nanos as u128;
-    Ok(DurationSigned::new(
-        sign,
-        (nanos / NANOS_PER_SEC) as u64,
-        (nanos % NANOS_PER_SEC) as u32,
-    ))
+
+    #[cfg(feature = "std")]
+    let whole_secs = secs.trunc() as u64;
+    #[cfg(feature = "std")]
+    let nanos = (secs.fract() * NANOS_PER_SEC_F64) as u32;
+
+    // trunc/fract are only available with the standard library.
+    // This code has the same behavior, but is less intuitive.
+    // Keep both versions such that the test ensure the behavior is identical.
+    #[cfg(not(feature = "std"))]
+    let whole_secs = secs as u64;
+    #[cfg(not(feature = "std"))]
+    let nanos = ((secs - whole_secs as f64) * NANOS_PER_SEC_F64) as u32;
+
+    Ok(DurationSigned::new(sign, whole_secs, nanos))
 }
 
 /// Collect an array of a fixed size from an iterator.
@@ -343,5 +348,68 @@ impl NumberExt for serde_json::Number {
         }
 
         unreachable!()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn duration_signed_from_secs_f64_preserves_precision() {
+        for (input, sign, seconds, nanos) in [
+            (
+                1_000_000_000.125,
+                Sign::Positive,
+                1_000_000_000,
+                125_000_000,
+            ),
+            (
+                -1_000_000_000.125,
+                Sign::Negative,
+                1_000_000_000,
+                125_000_000,
+            ),
+            (
+                9_007_199_254_740_992.0,
+                Sign::Positive,
+                9_007_199_254_740_992,
+                0,
+            ),
+            (0.000_000_001_5, Sign::Positive, 0, 1),
+            (1.999_999_999_999_999_8, Sign::Positive, 1, 999_999_999),
+            (-0.0, Sign::Positive, 0, 0),
+            (
+                18_446_744_073_709_549_568.0,
+                Sign::Positive,
+                18_446_744_073_709_549_568,
+                0,
+            ),
+        ] {
+            let result = duration_signed_from_secs_f64(input).unwrap();
+            assert_eq!(result.sign, sign);
+            assert_eq!(result.duration, Duration::new(seconds, nanos));
+        }
+    }
+
+    #[test]
+    fn duration_signed_from_secs_f64_rejects_invalid_values() {
+        for value in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+            assert_eq!(
+                duration_signed_from_secs_f64(value).err(),
+                Some("got non-finite value when converting float to duration")
+            );
+        }
+        for value in [
+            18_446_744_073_709_551_616.0,
+            -18_446_744_073_709_551_616.0,
+            f64::MAX,
+            -f64::MAX,
+        ] {
+            assert_eq!(
+                duration_signed_from_secs_f64(value).err(),
+                Some("overflow when converting float to duration")
+            );
+        }
     }
 }
