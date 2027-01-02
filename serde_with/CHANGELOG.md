@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+* Fix handling of negative timestamps with sub-second precision in `datetime_utc_ts_seconds_from_any`.
+    Replace the custom implementation by re-using the implementation of `TimestampSecondsWithFrac<f64, Flexible>`, which already handles this correctly.
+* Improve the precision of deserializing `f64` values with any `Timestamp*` and `Duration*` types.
+
 ## [3.25.0] - 2026-11-19
 
 ### Added

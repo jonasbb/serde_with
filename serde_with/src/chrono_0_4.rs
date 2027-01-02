@@ -69,107 +69,12 @@ pub mod datetime_utc_ts_seconds_from_any {
     where
         D: Deserializer<'de>,
     {
-        struct Helper;
-        impl Visitor<'_> for Helper {
-            type Value = DateTime<Utc>;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-                formatter
-                    .write_str("an integer, float, or string with optional subsecond precision.")
-            }
-
-            fn visit_i64<E>(self, value: i64) -> Result<Self::Value, E>
-            where
-                E: DeError,
-            {
-                DateTime::from_timestamp(value, 0).ok_or_else(|| {
-                    DeError::custom(format_args!(
-                        "a timestamp which can be represented in a DateTime but received '{value}'"
-                    ))
-                })
-            }
-
-            fn visit_u64<E>(self, value: u64) -> Result<Self::Value, E>
-            where
-                E: DeError,
-            {
-                let value = i64::try_from(value).map_err(|_| {
-                    DeError::custom(format_args!(
-                        "a timestamp which can be represented in a DateTime but received '{value}'"
-                    ))
-                })?;
-                DateTime::from_timestamp(value, 0).ok_or_else(|| {
-                    DeError::custom(format_args!(
-                        "a timestamp which can be represented in a DateTime but received '{value}'"
-                    ))
-                })
-            }
-
-            // as conversions are necessary for floats
-            #[allow(clippy::as_conversions)]
-            fn visit_f64<E>(self, value: f64) -> Result<Self::Value, E>
-            where
-                E: DeError,
-            {
-                let seconds = value.trunc() as i64;
-                let nsecs = (value.fract() * 1_000_000_000_f64).abs() as u32;
-                DateTime::from_timestamp(seconds, nsecs).ok_or_else(|| {
-                    DeError::custom(format_args!(
-                        "a timestamp which can be represented in a DateTime but received '{value}'"
-                    ))
-                })
-            }
-
-            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
-            where
-                E: DeError,
-            {
-                let parts: Vec<_> = value.split('.').collect();
-
-                match *parts.as_slice() {
-                    [seconds] => {
-                        if let Ok(seconds) = seconds.parse() {
-                            DateTime::from_timestamp(seconds, 0).ok_or_else(|| {
-                                DeError::custom(format_args!(
-                                    "a timestamp which can be represented in a DateTime but received '{value}'"
-                                ))
-                            })
-                        } else {
-                            Err(DeError::invalid_value(Unexpected::Str(value), &self))
-                        }
-                    }
-                    [seconds, subseconds] => {
-                        if let Ok(seconds) = seconds.parse() {
-                            let subseclen =
-                            match u32::try_from(subseconds.chars().count()) {
-                                Ok(subseclen) if subseclen <= 9 => subseclen,
-                                _ =>    return Err(DeError::custom(format_args!(
-                                    "DateTimes only support nanosecond precision but '{value}' has more than 9 digits."
-                                ))),
-                            };
-
-                            if let Ok(mut subseconds) = subseconds.parse() {
-                                // convert subseconds to nanoseconds (10^-9), require 9 places for nanoseconds
-                                subseconds *= 10u32.pow(9 - subseclen);
-                                DateTime::from_timestamp(seconds, subseconds).ok_or_else(|| {
-                                    DeError::custom(format_args!(
-                                        "a timestamp which can be represented in a DateTime but received '{value}'"
-                                    ))
-                                })
-                            } else {
-                                Err(DeError::invalid_value(Unexpected::Str(value), &self))
-                            }
-                        } else {
-                            Err(DeError::invalid_value(Unexpected::Str(value), &self))
-                        }
-                    }
-
-                    _ => Err(DeError::invalid_value(Unexpected::Str(value), &self)),
-                }
-            }
-        }
-
-        deserializer.deserialize_any(Helper)
+        Ok(
+            DeserializeAsWrap::<DateTime<Utc>, TimestampSecondsWithFrac<f64, Flexible>>::deserialize(
+                deserializer,
+            )?
+            .into_inner(),
+        )
     }
 }
 
